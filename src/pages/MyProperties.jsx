@@ -1,76 +1,12 @@
-import React from 'react';
-import { FaEdit, FaTrash, FaCalendarAlt, FaEye, FaToggleOn, FaToggleOff } from 'react-icons/fa';
-import './MyProperties.css';
-
-export default function MyProperties() {
-  // Example dummy data — later you can replace this with real API data
-  const listings = [
-    {
-      id: 1,
-      title: 'Cozy 2BR Apartment in Lagos',
-      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c',
-      location: 'Lekki, Lagos',
-      price: 245000,
-      status: 'Active',
-      dateUpdated: 'Oct 8, 2025',
-      views: 132,
-    },
-    {
-      id: 2,
-      title: 'Luxury Beachfront Villa',
-      image: 'https://images.unsplash.com/photo-1600585153932-03a1e24bd8e0',
-      location: 'Victoria Island, Lagos',
-      price: 1250000,
-      status: 'Inactive',
-      dateUpdated: 'Sept 21, 2025',
-      views: 89,
-    },
-  ];
-
-  return (
-    <div className="my-listings">
-      <div className="container">
-        <h1 className="page-title">My Listings</h1>
-        <p className="page-subtitle">Manage your listed properties — edit, unpublish, or delete them.</p>
-
-        <div className="listings-grid">
-          {listings.map((listing) => (
-            <div className="listing-card" key={listing.id}>
-              <img src={listing.image} alt={listing.title} className="listing-image" />
-
-              <div className="listing-content">
-                <h2 className="listing-title">{listing.title}</h2>
-                <p className="listing-location">{listing.location}</p>
-                <p className="listing-price">₦{listing.price.toLocaleString()}</p>
-                <p className={`listing-status ${listing.status.toLowerCase()}`}>
-                  {listing.status}
-                </p>
-                <p className="listing-date">Last updated: {listing.dateUpdated}</p>
-              </div>
-
-              <div className="listing-actions">
-                <button className="btn-icon edit">
-                  <FaEdit /> Edit
-                </button>
-                <button className="btn-icon bookings">
-                  <FaCalendarAlt /> Bookings
-                </button>
-                <button className="btn-icon toggle">
-                  {listing.status === 'Active' ? <FaToggleOn /> : <FaToggleOff />}
-                  {listing.status === 'Active' ? 'Unpublish' : 'Publish'}
-                </button>
-                <button className="btn-icon delete">
-                  <FaTrash /> Delete
-                </button>
-              </div>
-
-              <div className="listing-stats">
-                <FaEye /> {listing.views} views
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+import React,{useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {propertyService,inquiryService,formatPrice,pricePeriod} from '../services/api';
+import {PropertyImage} from '../components/Properties/PropertyCard';
+export default function MyProperties(){
+ const [items,setItems]=useState([]);const [requests,setRequests]=useState([]);const [expanded,setExpanded]=useState(null);const [error,setError]=useState('');
+ const load=()=>{propertyService.getMine().then(setItems);inquiryService.getAll().then(setRequests);};
+ useEffect(load,[]);
+ const toggle=async p=>{if(p.status!=='available'&&(!p.title||!p.location||!p.description||p.price<=0||!p.images?.length)){setError('Complete this listing before publishing it.');return;}try{await propertyService.update(p.id,{status:p.status==='available'?'draft':'available'});load();}catch{setError('Unable to update listing.');}};
+ const remove=async p=>{if(window.confirm('Delete this local listing?')){await propertyService.remove(p.id);load();}};
+ return <section className="shell page"><div className="section-heading"><div className="page-heading"><span className="eyebrow">Owner workspace</span><h1>My listings</h1><p>Manage your properties and review local requests.</p></div><Link className="button primary" to="/add-property">+ New listing</Link></div><p className="demo-note">Local demo: these listings and requests live only in this browser. Authentication and a shared database are not connected.</p>{error&&<p role="alert">{error}</p>}<div className="management-list">{items.map(p=><article className="management-card" key={p.id}><PropertyImage src={p.images?.[0]} alt={p.title}/><div><span className="eyebrow">{p.status==='available'?'Published':'Draft'}</span><h2>{p.title}</h2><p>{p.location}</p><strong>{formatPrice(p)}{pricePeriod(p)}</strong><div className="actions"><Link className="button secondary" to={'/edit-property/'+p.id}>Edit</Link><button className="button secondary" onClick={()=>setExpanded(expanded===p.id?null:p.id)}>Requests ({requests.filter(r=>r.propertyId===p.id).length})</button><button className="button secondary" onClick={()=>toggle(p)}>{p.status==='available'?'Unpublish':'Publish'}</button><button className="plain danger" onClick={()=>remove(p)}>Delete</button></div>{expanded===p.id&&<div className="request-list">{requests.filter(r=>r.propertyId===p.id).length?requests.filter(r=>r.propertyId===p.id).map(r=><p key={r.id}>{r.kind} · {r.start? r.start+' to '+r.end:'No dates'} · Pending</p>):<p>No local requests yet.</p>}</div>}</div></article>)}</div>{!items.length&&<p>No listings yet. Add your first property.</p>}</section>;
 }

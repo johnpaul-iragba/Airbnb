@@ -1,143 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { propertyService } from '../services/api';
+import React,{useEffect,useState} from 'react';
+import {Link,useNavigate} from 'react-router-dom';
+import {motion,useReducedMotion} from 'framer-motion';
+import {FiArrowRight,FiSearch,FiMapPin,FiHome,FiKey} from 'react-icons/fi';
+import {propertyService,photos} from '../services/api';
 import PropertyCard from '../components/Properties/PropertyCard';
-import { FaHome, FaShieldAlt, FaUsers } from 'react-icons/fa';
-import { MdTrendingUp } from 'react-icons/md'; 
-import { motion } from 'framer-motion';
-import './Home.css';
-
-export default function Home() {
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    loadProperties();
-  }, []);
-
-  const loadProperties = async () => {
-    const data = await propertyService.getAll();
-    setProperties(data.slice(0, 6));
-    setLoading(false);
-  };
-
-  // Motion variants for sections
-  const sectionVariant = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: { 
-      opacity: 1, 
-      scale: 1, 
-      transition: { duration: 0.8, ease: [0.42, 0, 0.58, 1] } // easeInOut
-    }
-  };
-
-  return (
-    <div className="home-page">
-      {/* Hero Section */}
-      <motion.section
-        className="hero"
-        variants={sectionVariant}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="hero-overlay"></div>
-        <div className="hero-content">
-          <h1 className="hero-title">
-            Find Your Dream <span className="highlight">Property</span>
-          </h1>
-          <p className="hero-subtitle">
-            Discover the perfect place to call home from our exclusive collection
-          </p>
-        </div>
-      </motion.section>
-
-      {/* Featured Properties */}
-      <motion.section
-        className="featured-section"
-        variants={sectionVariant}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <h2>Featured Properties</h2>
-              <p>Handpicked properties for you</p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="loading">Loading properties...</div>
-          ) : (
-            <div className="properties-grid">
-              {properties.map(property => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
-            </div>
-          )}
-        </div>
-      </motion.section>
-
-      {/* Features Section */}
-      <motion.section
-        className="features-section"
-        variants={sectionVariant}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="container">
-          <div className="section-header centered">
-            <h2>Why Choose EstateHub?</h2>
-            <p>We make finding and listing properties simple and efficient</p>
-          </div>
-
-          <div className="features-grid">
-            <motion.div whileHover={{ scale: 1.05 }} className="feature-card">
-              <div className="feature-icon" style={{backgroundColor: '#dbeafe'}}>
-                <FaHome style={{color: '#2563eb'}} />
-              </div>
-              <h3>Wide Selection</h3>
-              <p>Thousands of properties to choose from</p>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.05 }} className="feature-card">
-              <div className="feature-icon" style={{backgroundColor: '#dbeafe'}}>
-                <MdTrendingUp style={{color: '#2563eb'}} />
-              </div>
-              <h3>Best Prices</h3>
-              <p>Competitive pricing for all budgets</p>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.05 }} className="feature-card">
-              <div className="feature-icon" style={{backgroundColor: '#dcfce7'}}>
-                <FaShieldAlt style={{color: '#16a34a'}} />
-              </div>
-              <h3>Secure Platform</h3>
-              <p>Your data and transactions are protected</p>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.05 }} className="feature-card">
-              <div className="feature-icon" style={{backgroundColor: '#f3e8ff'}}>
-                <FaUsers style={{color: '#9333ea'}} />
-              </div>
-              <h3>Expert Support</h3>
-              <p>Dedicated team to help you</p>
-            </motion.div>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* CTA Section */}
-      <motion.section
-        className="cta-section"
-        variants={sectionVariant}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="container">
-          <h2>Ready to Find Your Perfect Property?</h2>
-          <p>Join thousands of happy clients who found their dream homes through EstateHub</p>
-        </div>
-      </motion.section>
-    </div>
-  );
+export default function Home(){
+ const [items,setItems]=useState([]); const [where,setWhere]=useState('');const [type,setType]=useState('');const navigate=useNavigate(); const reduce=useReducedMotion();
+ useEffect(()=>{propertyService.getAll().then(setItems);},[]);
+ const reveal=reduce?{}:{initial:{opacity:0,y:18},whileInView:{opacity:1,y:0},viewport:{once:true,amount:.12},transition:{duration:.5}};
+ function search(e){e.preventDefault();navigate('/search?'+new URLSearchParams({location:where,listingType:type}));}
+ return <><section className="hero shell"><div className="hero-copy"><span className="eyebrow">A better way to find a home</span><h1>Somewhere<br/>you belong<span>.</span></h1><p>From a weekend away to a place of your own. Find remarkable spaces in the places you love.</p><Link className="text-link" to="/search">Explore all properties <FiArrowRight/></Link></div><div className="hero-photo" style={{backgroundImage:'url('+photos.villa+')'}} role="img" aria-label="Contemporary home with landscaped garden"><div className="photo-caption">Spaces worth discovering.</div></div>
+ <form className="hero-search" onSubmit={search}><label><span><FiMapPin/> Location</span><input value={where} onChange={e=>setWhere(e.target.value)} placeholder="City or neighborhood"/></label><label><span><FiHome/> I'm looking to</span><select value={type} onChange={e=>setType(e.target.value)}><option value="">Explore all properties</option><option value="rent">Rent or stay</option><option value="sale">Buy a home</option></select></label><button className="button primary" type="submit"><FiSearch/> Find properties</button></form></section>
+ <motion.section {...reveal} className="shell section"><div className="section-heading"><div><span className="eyebrow">Discover your next place</span><h2>Explore our collection</h2></div><Link to="/search" className="text-link">View all <FiArrowRight/></Link></div><div className="category-links"><Link to="/search?listingType=rent"><FiKey/> Rentals & stays</Link><Link to="/search?listingType=sale"><FiHome/> Homes for sale</Link><Link to="/search?location=Lagos"><FiMapPin/> Lagos</Link><Link to="/search?location=Miami"><FiMapPin/> Miami</Link></div><div className="property-grid">{items.slice(0,6).map(p=><PropertyCard key={p.id} property={p}/>)}</div></motion.section>
+ <motion.section {...reveal} className="shell host-cta"><div><span className="eyebrow">For property owners</span><h2>Make room for<br/>new possibilities.</h2><p>Create a listing, showcase your space and manage interest in one place.</p><Link to="/add-property" className="button primary">List your property <FiArrowRight/></Link></div><img src={photos.apartment} alt="Sunlit modern apartment" loading="lazy"/></motion.section></>;
 }

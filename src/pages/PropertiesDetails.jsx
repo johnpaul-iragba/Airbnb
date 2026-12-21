@@ -1,94 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import {
-  FaBed,
-  FaBath,
-  FaRulerCombined,
-  FaMapMarkerAlt,
-  FaArrowLeft,
-} from "react-icons/fa";
-import "./PropertyDetails.css";
-
-export default function PropertyDetails() {
-  const { id } = useParams();
-  const [property, setProperty] = useState(null);
-
-  // Sample static data
-  useEffect(() => {
-    const sampleProperty = {
-      id,
-      title: "Modern Beachfront Villa",
-      location: "Malibu, California",
-      price: 2450000,
-      listing_type: "sale",
-      bedrooms: 4,
-      bathrooms: 3,
-      area_sqft: 3500,
-      description:
-        "Experience modern luxury in this stunning beachfront villa. Featuring panoramic ocean views, open-concept design, infinity pool, and direct beach access. A true architectural masterpiece that combines serenity and sophistication.",
-      images: [
-        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80",
-        "https://images.unsplash.com/photo-1599423300746-b62533397364?w=1600&q=80",
-        "https://images.unsplash.com/photo-1505691938895-1758d7feb511?w=1600&q=80",
-      ],
-    };
-    setProperty(sampleProperty);
-  }, [id]);
-
-  if (!property) return <div className="loading">Loading property details...</div>;
-
-  return (
-    <div className="property-page">
-      <div className="property-container">
-        {/* Back link */}
-        <Link to="/search" className="back-btn">
-          <FaArrowLeft /> Back
-        </Link>
-
-        {/* Header */}
-        <div className="property-header">
-          <h1>{property.title}</h1>
-          <p className="property-location">
-            <FaMapMarkerAlt /> {property.location}
-          </p>
-        </div>
-
-        {/* Gallery */}
-        <div className="property-gallery">
-          {property.images.map((img, i) => (
-            <img key={i} src={img} alt={`property-${i}`} />
-          ))}
-        </div>
-
-        {/* Info Section */}
-        <div className="property-info">
-          <div className="property-price">
-            ${property.price.toLocaleString()}{" "}
-            <span>{property.listing_type === "rent" ? "/month" : "For Sale"}</span>
-          </div>
-
-          <div className="property-features">
-            <div>
-              <FaBed /> {property.bedrooms} Beds
-            </div>
-            <div>
-              <FaBath /> {property.bathrooms} Baths
-            </div>
-            <div>
-              <FaRulerCombined /> {property.area_sqft} sqft
-            </div>
-          </div>
-
-          <p className="property-description">{property.description}</p>
-        </div>
-
-        {/* Contact */}
-        <div className="contact-card">
-          <h2>Interested in this property?</h2>
-          <p>Schedule a private tour or talk with an agent today.</p>
-          <button className="contact-btn">Contact Agent</button>
-        </div>
-      </div>
-    </div>
-  );
+import React,{useEffect,useState} from 'react';
+import {useParams,Link} from 'react-router-dom';
+import {FiArrowLeft,FiHeart,FiMapPin} from 'react-icons/fi';
+import {propertyService,inquiryService,formatPrice,pricePeriod,savedService} from '../services/api';
+import {PropertyImage} from '../components/Properties/PropertyCard';
+export default function PropertyDetails(){
+ const {id}=useParams();const [p,setP]=useState(undefined);const [saved,setSaved]=useState(false);const [index,setIndex]=useState(0);const [dates,setDates]=useState({start:'',end:'',guests:1});const [feedback,setFeedback]=useState('');
+ useEffect(()=>{setP(undefined);setFeedback('');setIndex(0);propertyService.getById(id).then(x=>{setP(x||null);setSaved(!!x&&savedService.getAll().includes(x.id));});},[id]);
+ if(p===undefined)return <section className="shell page">Loading property…</section>;
+ if(!p||p.status!=='available')return <section className="shell page"><h1>Property unavailable</h1><Link to="/search">Back to properties</Link></section>;
+ const nightly=p.listing_type==='rent'&&p.period==='night';const nights=dates.start&&dates.end?Math.round((new Date(dates.end)-new Date(dates.start))/86400000):0;
+ const request=async e=>{e.preventDefault();if(nightly&&nights<=0){setFeedback('Choose a checkout date after check-in.');return;}try{await inquiryService.create({propertyId:p.id,title:p.title,...(nightly?dates:{}),kind:nightly?'stay request':'property inquiry'});setFeedback('Request saved in this browser. No reservation or payment has been made.');}catch{setFeedback('Unable to save the request. Please try again.');}};
+ return <section className="shell page"><Link className="text-link" to="/search"><FiArrowLeft/> Explore properties</Link><div className="detail-heading"><div><h1>{p.title}</h1><p><FiMapPin/> {p.location}</p></div><button className="button secondary" aria-pressed={saved} onClick={()=>setSaved(savedService.toggle(p.id).includes(p.id))}><FiHeart/> {saved?'Saved':'Save'}</button></div><div className="detail-photo"><PropertyImage key={index} src={p.images?.[index]} alt={p.title}/>{p.images?.length>1&&<div className="gallery-controls"><button onClick={()=>setIndex((index+p.images.length-1)%p.images.length)}>Previous</button><span>{index+1} / {p.images.length}</span><button onClick={()=>setIndex((index+1)%p.images.length)}>Next</button></div>}</div><div className="detail-grid"><div><h2>About this property</h2><p className="spec-line">{p.bedrooms} bedrooms · {p.bathrooms} bathrooms {p.guests?' · '+p.guests+' guests':''} {p.area_sqft?' · '+p.area_sqft+' sqft':''}</p><p>{p.description}</p><h2>What this space offers</h2><div className="amenities">{p.amenities?.map(a=><span key={a}>{a}</span>)}</div></div><form className="booking panel" onSubmit={request}><h2>{formatPrice(p)}<small>{pricePeriod(p)}</small></h2><p>{nightly?'Request a stay':p.listing_type==='sale'?'Request a viewing':'Ask about this rental'}</p>{nightly&&<><label>Check-in<input type="date" required min={new Date().toLocaleDateString('en-CA')} value={dates.start} onChange={e=>setDates({...dates,start:e.target.value})}/></label><label>Check-out<input type="date" required min={dates.start} value={dates.end} onChange={e=>setDates({...dates,end:e.target.value})}/></label><label>Guests<input type="number" min="1" max={p.guests||20} required value={dates.guests} onChange={e=>setDates({...dates,guests:e.target.value})}/></label>{nights>0&&<p>Estimated {nights} nights: <strong>{formatPrice({...p,price:p.price*nights+Number(p.cleaningFee||0)})}</strong></p>}</>}<button className="button primary">{nightly?'Save stay request':'Save inquiry'}</button><small>Demo only — no live availability, payment or agent contact.</small>{feedback&&<p role="status" className="status-message">{feedback}</p>}</form></div></section>;
 }
