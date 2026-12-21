@@ -1,59 +1,14 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { FaMapMarkerAlt, FaBed, FaBath, FaRulerCombined } from 'react-icons/fa';
-import './PropertyCard.css';
-
-export default function PropertyCard({ property }) {
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
-  const mainImage = property.images?.[0] || "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80";
-
-  return (
-    <Link to={`/property/${property.id}`} className="property-card">
-      <div className="property-image">
-        <img src={mainImage} alt={property.title} />
-        <div className="property-badges">
-          <span className="badge badge-listing">
-            {property.listing_type === "sale" ? "For Sale" : "For Rent"}
-          </span>
-          {property.is_featured && (
-            <span className="badge badge-featured">Featured</span>
-          )}
-        </div>
-        <div className="property-price">
-          {formatPrice(property.price)}
-          {property.listing_type === "rent" && <span className="period">/month</span>}
-        </div>
-      </div>
-      <div className="property-content">
-        <h3 className="property-title">{property.title}</h3>
-        <div className="property-location">
-          <FaMapMarkerAlt />
-          <span>{property.location}</span>
-        </div>
-        <div className="property-features">
-          <div className="feature">
-            <FaBed />
-            <span>{property.bedrooms} Beds</span>
-          </div>
-          <div className="feature">
-            <FaBath />
-            <span>{property.bathrooms} Baths</span>
-          </div>
-          {property.area_sqft && (
-            <div className="feature">
-              <FaRulerCombined />
-              <span>{property.area_sqft} sqft</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </Link>
-  );
+import React,{useState} from 'react';
+import {Link} from 'react-router-dom';
+import {FiHeart,FiArrowUpRight} from 'react-icons/fi';
+import {formatPrice,pricePeriod,savedService} from '../../services/api';
+export function PropertyImage({src,alt,className=''}) {
+ const [failed,setFailed]=useState(false);
+ return src&&!failed?<img className={className} src={src} alt={alt} loading="lazy" onError={()=>setFailed(true)}/>:<div className={'image-fallback '+className}>Photo unavailable</div>;
+}
+export default function PropertyCard({property:p,onSave}){
+ const [saved,setSaved]=useState(savedService.getAll().includes(p.id));
+ const toggle=()=>{const ids=savedService.toggle(p.id);setSaved(ids.includes(p.id));onSave?.();};
+ return <article className="property-card"><div className="card-photo"><Link to={'/property/'+p.id}><PropertyImage src={p.images?.[0]} alt={p.title}/></Link><span className="listing-label">{p.listing_type==='sale'?'For sale':p.period==='night'?'Short stay':'For rent'}</span><button aria-label={saved?'Remove from saved':'Save property'} aria-pressed={saved} className={'save-btn '+(saved?'saved':'')} onClick={toggle}><FiHeart/></button></div>
+ <div className="card-info"><small>{p.location}</small><Link to={'/property/'+p.id} className="card-title">{p.title}<FiArrowUpRight/></Link><p className="card-spec">{p.bedrooms} beds · {p.bathrooms} baths {p.area_sqft?' · '+p.area_sqft.toLocaleString()+' sqft':''}</p><strong>{formatPrice(p)}<span>{pricePeriod(p)}</span></strong></div></article>;
 }

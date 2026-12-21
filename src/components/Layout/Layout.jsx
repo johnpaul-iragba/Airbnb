@@ -1,131 +1,15 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { FaHome, FaBuilding, FaPlusCircle, FaBars, FaTimes } from 'react-icons/fa';
-import Chatbot from "../Layout/Chatbot";
-import { motion } from 'framer-motion';
-import './Layout.css';
-
-export default function Layout({ children }) {
-    const location = useLocation();
-    const [menuOpen, setMenuOpen] = useState(false);
-
-    return (
-        <div className="layout">
-            {/* Navigation */}
-            <motion.nav
-                className="navbar"
-                initial={{ y: -100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
-            >
-                <div className="container">
-                    <div className="navbar-content">
-                        {/* Logo */}
-                        <Link to="/" className="logo">
-                            <FaBuilding className="logo-icon" />
-                            <span className="logo-text">EstateHub</span>
-                        </Link>
-
-                        {/* Hamburger (mobile only) */}
-                        <button
-                            className="menu-toggle"
-                            onClick={() => setMenuOpen(!menuOpen)}
-                        >
-                            {menuOpen ? <FaTimes /> : <FaBars />}
-                        </button>
-
-                        {/* Navigation Links */}
-                        <motion.div
-                            className={`nav-links ${menuOpen ? 'open' : ''}`}
-                            initial={{ x: 100, opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            transition={{ duration: 0.5 }}
-                        >
-                            {[
-                                { to: '/', icon: <FaHome />, text: 'Home' },
-                                { to: '/search', text: 'Browse' },
-                                { to: '/my-properties', text: 'My Listings' },
-                            ].map((link, index) => (
-                                <Link
-                                    key={index}
-                                    to={link.to}
-                                    className={`nav-link ${location.pathname === link.to ? 'active' : ''}`}
-                                    onClick={() => setMenuOpen(false)}
-                                >
-                                    {link.icon && link.icon} {link.text}
-                                </Link>
-                            ))}
-                            <Link
-                                to="/add-property"
-                                className="btn btn-primary"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                <FaPlusCircle /> List Property
-                            </Link>
-                        </motion.div>
-                    </div>
-                </div>
-            </motion.nav>
-
-            {/* Main Content */}
-            <motion.main
-                className="main-content"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6 }}
-            >
-                {children}
-            </motion.main>
-
-            {/* Footer */}
-            <motion.footer
-                className="footer"
-                initial={{ y: 50, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-            >
-                <div className="container">
-                    <div className="footer-content">
-                        <div className="footer-section">
-                            <div className="logo">
-                                <FaBuilding className="logo-icon" />
-                                <span className="logo-text">EstateHub</span>
-                            </div>
-                            <p>Your trusted platform for finding and listing premium properties.</p>
-                        </div>
-                        <div className="footer-section">
-                            <h3>Quick Links</h3>
-                            <ul>
-                                <li><Link to="/">Home</Link></li>
-                                <li><Link to="/search">Browse Properties</Link></li>
-                                <li><Link to="/add-property">List Property</Link></li>
-                            </ul>
-                        </div>
-                        <div className="footer-section">
-                            <h3>Property Types</h3>
-                            <ul>
-                                <li>Apartments</li>
-                                <li>Houses</li>
-                                <li>Villas</li>
-                                <li>Penthouses</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div className="footer-bottom">
-                        <p>&copy; 2025 EstateHub. All rights reserved.</p>
-                    </div>
-                </div>
-            </motion.footer>
-
-            {/* Chatbot */}
-            <motion.div
-                initial={{ y: 100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-            >
-                <Chatbot />
-            </motion.div>
-        </div>
-    );
-};
+import React,{useState,useEffect} from 'react';
+import {Link,NavLink,useLocation} from 'react-router-dom';
+import {FiMenu,FiX,FiHeart,FiArrowUpRight} from 'react-icons/fi';
+import Chatbot from './Chatbot';
+export default function Layout({children}){
+ const [open,setOpen]=useState(false); const {pathname}=useLocation();
+ useEffect(()=>{setOpen(false);window.scrollTo(0,0);},[pathname]);
+ return <><header className="site-header"><div className="shell nav">
+ <Link to="/" className="brand"><span className="brand-mark">eh.</span>EstateHub</Link>
+ <button className="mobile-toggle icon-btn" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<FiX/>:<FiMenu/>}</button>
+ <nav className={open?'nav-links open':'nav-links'} aria-label="Main navigation">
+ <NavLink to="/" end>Home</NavLink><NavLink to="/search">Explore</NavLink><NavLink to="/saved"><FiHeart/> Saved</NavLink><NavLink to="/my-properties">My listings</NavLink><Link className="button primary" to="/add-property">List a property <FiArrowUpRight/></Link>
+ </nav></div></header><main>{children}</main>
+ <footer><div className="shell footer-grid"><div><Link to="/" className="brand"><span className="brand-mark">eh.</span>EstateHub</Link><p>Discover a place that feels like yours.</p></div><div><h3>Explore</h3><Link to="/search?listingType=rent">Rent a home</Link><Link to="/search?listingType=sale">Buy a property</Link><Link to="/saved">Saved properties</Link></div><div><h3>For property owners</h3><Link to="/add-property">Create a listing</Link><Link to="/my-properties">Manage listings</Link></div></div><div className="shell footer-bottom">© {new Date().getFullYear()} EstateHub <span>Demonstration marketplace</span></div></footer><Chatbot/></>;
+}
